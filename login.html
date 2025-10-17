@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | My Music App</title>
+  <style>
+    body {
+      background: #121212;
+      color: white;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      color: #1db954;
+      margin-bottom: 20px;
+    }
+
+    form {
+      background: #181818;
+      padding: 25px;
+      border-radius: 12px;
+      width: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    input {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      outline: none;
+      background: #333;
+      color: white;
+    }
+
+    input::placeholder {
+      color: #b3b3b3;
+    }
+
+    input:focus {
+      background: #404040;
+    }
+
+    button {
+      background: #1db954;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #17a84b;
+    }
+
+    button:disabled {
+      background: #666;
+      cursor: not-allowed;
+    }
+
+    p {
+      text-align: center;
+      font-size: 14px;
+    }
+
+    a {
+      color: #1db954;
+      text-decoration: none;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: #181818;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 8px 0;
+      border-top: 1px solid #333;
+    }
+    .bottom-nav a {
+      color: #b3b3b3;
+      text-decoration: none;
+      text-align: center;
+      font-size: 14px;
+    }
+    .bottom-nav a:hover {
+      color: #1db954;
+    }
+    .bottom-nav .active {
+      color: #1db954;
+    }
+
+    .loading {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .error {
+      color: #ff6b6b;
+      font-size: 12px;
+      text-align: center;
+      margin-top: 5px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Login</h1>
+  <form onsubmit="event.preventDefault(); login();">
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="password" id="password" placeholder="Password" required>
+    <div id="errorMsg" class="error"></div>
+    <button type="submit" id="loginBtn">Login</button>
+    <p>Don't have an account? <a href="register.html">Register</a></p>
+  </form>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <a href="index.html"><i class="fa-solid fa-music"></i><p>Player</p></a>
+    <a href="upload.html"><i class="fa-solid fa-upload"></i><p>Upload</p></a>
+    <a href="login.html" class="active"><i class="fa-solid fa-right-to-bracket"></i><p>Login</p></a>
+    <a href="register.html"><i class="fa-solid fa-user-plus"></i><p>Register</p></a>
+  </div>
+
+  <script>
+    // Use same mock user storage as register page
+    function getMockUsers() {
+      return JSON.parse(localStorage.getItem('mockUsers') || '{}');
+    }
+
+    // Generate fresh token on login (simulates server issuing new token)
+    function generateMockToken(userId) {
+      return `mock-jwt-token-${userId}-${Date.now()}`;
+    }
+
+    async function login() {
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+      const loginBtn = document.getElementById("loginBtn");
+      const errorMsg = document.getElementById("errorMsg");
+      const form = loginBtn.closest('form');
+      
+      // Reset error
+      errorMsg.style.display = 'none';
+      errorMsg.textContent = '';
+
+      // Basic validation
+      if (!email || !password) {
+        showError("Please enter both email and password");
+        return;
+      }
+
+      // Simulate loading state
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Logging in...";
+      form.classList.add('loading');
+
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      // Check credentials against stored mock users
+      const mockUsers = getMockUsers();
+      const user = mockUsers[email];
+      
+      if (user && user.password === password) {
+        // Generate fresh token (like a real server would)
+        const freshToken = generateMockToken(user.userId);
+        user.token = freshToken; // Update stored token
+        
+        // Save updated user data
+        const updatedUsers = { ...mockUsers };
+        updatedUsers[email] = user;
+        localStorage.setItem('mockUsers', JSON.stringify(updatedUsers));
+        
+        // Store login session data
+        localStorage.setItem("token", freshToken);
+        localStorage.setItem("userId", user.userId);
+        localStorage.setItem("userName", user.username || user.name);
+        
+        // Clear any previous login errors
+        alert(`Welcome back, ${user.username || user.name}!`);
+        window.location.href = "index.html";
+      } else {
+        let errorMessage = "Invalid email or password";
+        
+        if (!mockUsers[email]) {
+          errorMessage = "No account found with this email";
+        }
+        
+        showError(errorMessage);
+      }
+
+      // Reset button state
+      loginBtn.disabled = false;
+      loginBtn.textContent = "Login";
+      form.classList.remove('loading');
+    }
+
+    function showError(message) {
+      const errorMsg = document.getElementById("errorMsg");
+      errorMsg.textContent = message;
+      errorMsg.style.display = 'block';
+    }
+
+    // Check if already logged in
+    document.addEventListener('DOMContentLoaded', function() {
+      const token = localStorage.getItem("token");
+      if (token) {
+        // Optionally redirect to player if already logged in
+        // window.location.href = "player.html";
+        console.log("User already logged in with token:", token);
+      }
+
+      const form = document.querySelector('form');
+      
+      // Enter key support
+      form.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+          login();
+        }
+      });
+
+      // Real-time validation feedback
+      const inputs = form.querySelectorAll('input[required]');
+      inputs.forEach(input => {
+        input.addEventListener('blur', function(e) {
+          if (e.target.value) {
+            e.target.style.border = '1px solid #1db954';
+          }
+        });
+        input.addEventListener('focus', function(e) {
+          e.target.style.border = '1px solid #1db954';
+        });
+      });
+    });
+
+    // Optional: Add demo login button or auto-fill for testing
+    console.log("Demo credentials available in console - check registered users in localStorage");
+  </script>
+</body>
+</html>

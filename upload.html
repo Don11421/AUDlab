@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upload Song | My Music App</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      background: #121212;
+      color: white;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      padding-bottom: 80px;
+    }
+    
+    h1 {
+      color: #1db954;
+      margin-bottom: 20px;
+    }
+    
+    .upload-form {
+      background: #181818;
+      padding: 25px;
+      border-radius: 12px;
+      width: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    
+    input[type="text"] {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #333;
+      color: white;
+      width: 100%;
+    }
+    
+    input[type="file"] {
+      padding: 8px;
+      background: #282828;
+      border: 2px dashed #b3b3b3;
+      border-radius: 8px;
+      color: white;
+      width: 100%;
+      transition: border-color 0.3s;
+    }
+    
+    input[type="file"]:valid {
+      border-color: #1db954;
+    }
+    
+    input[type="file"]:focus {
+      outline: none;
+      border-color: #1db954;
+    }
+    
+    input[type="file"]::-webkit-file-upload-button {
+      background: #1db954;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 10px;
+    }
+    
+    input::placeholder {
+      color: #b3b3b3;
+    }
+    
+    label {
+      font-size: 14px;
+      color: #b3b3b3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .file-info {
+      font-size: 12px;
+      color: #1db954;
+      margin-top: 5px;
+    }
+    
+    button {
+      background: #1db954;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    
+    button:hover:not(:disabled) {
+      background: #17a84b;
+    }
+    
+    button:disabled {
+      background: #666;
+      cursor: not-allowed;
+    }
+    
+    .success {
+      color: #1db954;
+      text-align: center;
+      font-size: 14px;
+      margin-top: 10px;
+      padding: 10px;
+      background: rgba(29, 185, 84, 0.1);
+      border-radius: 8px;
+      border: 1px solid #1db954;
+    }
+    
+    .error {
+      color: #ff6b6b;
+      text-align: center;
+      font-size: 12px;
+      margin-top: 5px;
+      padding: 8px;
+      background: rgba(255, 107, 107, 0.1);
+      border-radius: 8px;
+      border: 1px solid #ff6b6b;
+      display: none;
+    }
+    
+    .preview {
+      max-width: 100px;
+      max-height: 100px;
+      border-radius: 8px;
+      margin: 10px 0;
+      border: 2px solid #333;
+    }
+    
+    p {
+      text-align: center;
+      font-size: 14px;
+    }
+    
+    a {
+      color: #1db954;
+      text-decoration: none;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: #181818;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 8px 0;
+      border-top: 1px solid #333;
+      z-index: 1000;
+    }
+
+    .bottom-nav a {
+      color: #b3b3b3;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 14px;
+      transition: color 0.3s;
+    }
+
+    .bottom-nav a i {
+      font-size: 22px;
+      margin-bottom: 4px;
+    }
+
+    .bottom-nav a:hover {
+      color: #1db954;
+    }
+
+    .bottom-nav .active {
+      color: #1db954;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #333;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #1db954;
+      width: 0%;
+      transition: width 0.3s;
+    }
+  </style>
+</head>
+<body>
+  <h1>Upload Your Song</h1>
+  
+  <form class="upload-form" onsubmit="event.preventDefault(); uploadSong();">
+    <input id="title" type="text" placeholder="Song title" required minlength="2">
+    <input id="artist" type="text" placeholder="Artist name" required minlength="2">
+    
+    <label for="cover">Choose cover image:</label>
+    <input id="cover" type="file" accept="image/jpeg,image/png,image/webp" required>
+    <div id="coverInfo" class="file-info" style="display: none;"></div>
+    <img id="coverPreview" class="preview" style="display: none;">
+    
+    <label for="audio">Choose audio file:</label>
+    <input id="audio" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/flac" required>
+    <div id="audioInfo" class="file-info" style="display: none;"></div>
+    
+    <div class="progress-bar" id="progressBar" style="display: none;">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    
+    <div id="errorMsg" class="error"></div>
+    <button type="submit" id="uploadBtn">Upload Song</button>
+    <div id="successMsg" class="success" style="display: none;"></div>
+  </form>
+
+  <p><a href="index.html">Go to Player</a></p>
+
+  <!-- Bottom Navigation Bar -->
+  <div class="bottom-nav">
+    <a href="index.html" class="nav-link">
+      <i class="fa-solid fa-home"></i>
+      <p>Home</p>
+    </a>
+    <a href="upload.html" class="nav-link active">
+      <i class="fa-solid fa-upload"></i>
+      <p>Upload</p>
+    </a>
+    <a href="playlist.html" class="nav-link">
+      <i class="fa-solid fa-list"></i>
+      <p>Playlist</p>
+    </a>
+    <a href="profile.html" class="nav-link">
+      <i class="fa-solid fa-user"></i>
+      <p>Profile</p>
+    </a>
+  </div>
+
+  <script>
+    // Constants
+    const MAX_AUDIO_SIZE = 50 * 1024 * 1024; // 50MB
+    const MAX_COVER_SIZE = 5 * 1024 * 1024; // 5MB
+    const validAudioTypes = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/flac'];
+    const validImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+    // Check authentication
+    function checkAuth() {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("You must be logged in to upload songs!");
+        window.location.href = "login.html";
+        return false;
+      }
+      return true;
+    }
+
+    // Get user's songs from localStorage
+    function getUserSongs() {
+      const userId = localStorage.getItem("userId");
+      if (!userId) return [];
+      const userSongsKey = `songs_${userId}`;
+      return JSON.parse(localStorage.getItem(userSongsKey) || '[]');
+    }
+
+    // Save user's songs to localStorage
+    function saveUserSongs(songs) {
+      const userId = localStorage.getItem("userId");
+      if (!userId) return;
+      const userSongsKey = `songs_${userId}`;
+      localStorage.setItem(userSongsKey, JSON.stringify(songs));
+    }
+
+    // Check for duplicate songs
+    function isDuplicateSong(title, artist) {
+      const userSongs = getUserSongs();
+      return userSongs.some(song => 
+        song.title.toLowerCase() === title.toLowerCase() && 
+        song.artist.toLowerCase() === artist.toLowerCase()
+      );
+    }
+
+    // Generate unique song ID
+    function generateSongId() {
+      return `song_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    }
+
+    // Create URL for file storage
+    function createFileUrl(file) {
+      return URL.createObjectURL(file);
+    }
+
+    // Format file size
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Show error with auto-hide
+    function showError(message, duration = 5000) {
+      const errorMsg = document.getElementById("errorMsg");
+      errorMsg.textContent = message;
+      errorMsg.style.display = 'block';
+      setTimeout(() => {
+        errorMsg.style.display = 'none';
+      }, duration);
+    }
+
+    // Show success
+    function showSuccess(message) {
+      const successMsg = document.getElementById("successMsg");
+      successMsg.textContent = message;
+      successMsg.style.display = 'block';
+    }
+
+    // Reset form completely
+    function resetForm() {
+      document.querySelector('form').reset();
+      document.getElementById('coverPreview').style.display = 'none';
+      document.getElementById('coverPreview').src = '';
+      document.getElementById('coverInfo').style.display = 'none';
+      document.getElementById('audioInfo').style.display = 'none';
+      document.getElementById('progressBar').style.display = 'none';
+      document.getElementById('progressFill').style.width = '0%';
+    }
+
+    // File input handlers
+    document.getElementById('cover').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      const preview = document.getElementById('coverPreview');
+      const info = document.getElementById('coverInfo');
+      
+      if (file) {
+        if (!validImageTypes.includes(file.type)) {
+          showError("Please select JPEG, PNG, or WebP image!");
+          e.target.value = '';
+          return;
+        }
+        
+        if (file.size > MAX_COVER_SIZE) {
+          showError(`Cover image too large! Max ${formatFileSize(MAX_COVER_SIZE)}`);
+          e.target.value = '';
+          return;
+        }
+        
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+        info.textContent = `${file.name} (${formatFileSize(file.size)})`;
+        info.style.display = 'block';
+      } else {
+        preview.style.display = 'none';
+        info.style.display = 'none';
+      }
+    });
+
+    document.getElementById('audio').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      const info = document.getElementById('audioInfo');
+      
+      if (file) {
+        if (!validAudioTypes.includes(file.type)) {
+          showError("Please select MP3, WAV, OGG, or FLAC audio file!");
+          e.target.value = '';
+          return;
+        }
+        
+        if (file.size > MAX_AUDIO_SIZE) {
+          showError(`Audio file too large! Max ${formatFileSize(MAX_AUDIO_SIZE)}`);
+          e.target.value = '';
+          return;
+        }
+        
+        info.textContent = `${file.name} (${formatFileSize(file.size)})`;
+        info.style.display = 'block';
+      } else {
+        info.style.display = 'none';
+      }
+    });
+
+    // Progress simulation
+    function simulateProgress() {
+      const progressBar = document.getElementById('progressBar');
+      const progressFill = document.getElementById('progressFill');
+      progressBar.style.display = 'block';
+      
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.random() * 15;
+        if (progress > 95) progress = 95;
+        progressFill.style.width = `${progress}%`;
+      }, 300);
+      
+      return { interval, progressFill };
+    }
+
+    async function uploadSong() {
+      if (!checkAuth()) return;
+
+      const title = document.getElementById("title").value.trim();
+      const artist = document.getElementById("artist").value.trim();
+      const audioFile = document.getElementById("audio").files[0];
+      const coverFile = document.getElementById("cover").files[0];
+      const uploadBtn = document.getElementById("uploadBtn");
+
+      // Reset messages
+      document.getElementById("errorMsg").style.display = 'none';
+      document.getElementById("successMsg").style.display = 'none';
+
+      // Validation
+      if (!title || !artist || !audioFile || !coverFile) {
+        showError("Please fill all fields and select both files!");
+        return;
+      }
+
+      if (title.length < 2 || artist.length < 2) {
+        showError("Title and artist must be at least 2 characters!");
+        return;
+      }
+
+      if (isDuplicateSong(title, artist)) {
+        showError("You already uploaded a song with this title and artist!");
+        return;
+      }
+
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = "Uploading...";
+
+      // Simulate progress
+      const { interval, progressFill } = simulateProgress();
+
+      try {
+        // Simulate upload delay
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        
+        clearInterval(interval);
+        progressFill.style.width = '100%';
+        
+        // Final processing
+        uploadBtn.textContent = "Processing...";
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        const songId = generateSongId();
+        const audioUrl = createFileUrl(audioFile);
+        const coverUrl = createFileUrl(coverFile);
+
+        const newSong = {
+          id: songId,
+          title,
+          artist,
+          audioUrl,
+          coverUrl,
+          uploadedAt: new Date().toISOString(),
+          duration: 0,
+          fileSize: audioFile.size,
+          coverSize: coverFile.size
+        };
+
+        const userSongs = getUserSongs();
+        userSongs.unshift(newSong);
+        saveUserSongs(userSongs);
+
+        showSuccess(`✅ "${title}" by ${artist} uploaded successfully!`);
+        resetForm();
+        
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 2000);
+
+      } catch (error) {
+        clearInterval(interval);
+        showError("Upload failed: " + error.message);
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "Upload Song";
+        document.getElementById('progressBar').style.display = 'none';
+      }
+    }
+
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', function() {
+      checkAuth();
+      
+      const uploadNav = document.querySelector('.bottom-nav a[href="upload.html"]');
+      if (uploadNav) uploadNav.classList.add('active');
+    });
+
+    // Clean up on page unload (prevent memory leaks)
+    window.addEventListener('beforeunload', function() {
+      const userSongs = getUserSongs();
+      userSongs.forEach(song => {
+        if (song.audioUrl && song.audioUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(song.audioUrl);
+        }
+        if (song.coverUrl && song.coverUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(song.coverUrl);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

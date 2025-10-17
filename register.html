@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | My Music App</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      background: #121212;
+      color: white;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      color: #1db954;
+      margin-bottom: 20px;
+    }
+
+    form {
+      background: #181818;
+      padding: 25px;
+      border-radius: 12px;
+      width: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    input {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      outline: none;
+      background: #333;
+      color: white;
+    }
+
+    input::placeholder {
+      color: #b3b3b3;
+    }
+
+    button {
+      background: #1db954;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #17a84b;
+    }
+
+    button:disabled {
+      background: #666;
+      cursor: not-allowed;
+    }
+
+    p {
+      text-align: center;
+      font-size: 14px;
+    }
+
+    a {
+      color: #1db954;
+      text-decoration: none;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: #181818;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 8px 0;
+      border-top: 1px solid #333;
+    }
+    .bottom-nav a {
+      color: #b3b3b3;
+      text-decoration: none;
+      text-align: center;
+      font-size: 14px;
+      transition: color 0.3s;
+    }
+    .bottom-nav a:hover {
+      color: #1db954;
+    }
+    .bottom-nav .active {
+      color: #1db954;
+    }
+
+    .loading {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .error {
+      color: #ff6b6b;
+      font-size: 12px;
+      text-align: center;
+      margin-top: 5px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Create Account</h1>
+  <form onsubmit="event.preventDefault(); register();">
+    <input type="text" id="username" placeholder="Username" required minlength="3">
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="password" id="password" placeholder="Password" required minlength="6">
+    <div id="errorMsg" class="error"></div>
+    <button type="submit" id="registerBtn">Register</button>
+    <p>Already have an account? <a href="login.html">Login</a></p>
+  </form>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <a href="index.html"><i class="fa-solid fa-music"></i><p>Player</p></a>
+    <a href="upload.html"><i class="fa-solid fa-upload"></i><p>Upload</p></a>
+    <a href="login.html"><i class="fa-solid fa-right-to-bracket"></i><p>Login</p></a>
+    <a href="register.html" class="active"><i class="fa-solid fa-user-plus"></i><p>Register</p></a>
+  </div>
+
+  <script>
+    // Mock storage for registered users (persists in localStorage)
+    function getMockUsers() {
+      return JSON.parse(localStorage.getItem('mockUsers') || '{}');
+    }
+
+    function saveMockUsers(users) {
+      localStorage.setItem('mockUsers', JSON.stringify(users));
+    }
+
+    // Generate mock token
+    function generateMockToken(userId) {
+      return `mock-jwt-token-${userId}-${Date.now()}`;
+    }
+
+    async function register() {
+      const username = document.getElementById("username").value.trim();
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+      const registerBtn = document.getElementById("registerBtn");
+      const errorMsg = document.getElementById("errorMsg");
+      const form = registerBtn.closest('form');
+
+      // Reset error
+      errorMsg.style.display = 'none';
+      errorMsg.textContent = '';
+
+      // Validation
+      if (username.length < 3) {
+        showError("Username must be at least 3 characters");
+        return;
+      }
+      if (!email.includes('@') || !email.includes('.')) {
+        showError("Please enter a valid email");
+        return;
+      }
+      if (password.length < 6) {
+        showError("Password must be at least 6 characters");
+        return;
+      }
+
+      // Simulate loading state
+      registerBtn.disabled = true;
+      registerBtn.textContent = "Creating Account...";
+      form.classList.add('loading');
+
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Check if user exists
+      const mockUsers = getMockUsers();
+      
+      if (mockUsers[email]) {
+        showError("An account with this email already exists");
+        resetForm();
+        return;
+      }
+
+      // Check if username exists
+      const existingUser = Object.values(mockUsers).find(user => user.username.toLowerCase() === username.toLowerCase());
+      if (existingUser) {
+        showError("Username already taken");
+        resetForm();
+        return;
+      }
+
+      // Create new user
+      const userId = `user_${Date.now()}`;
+      const newUser = {
+        username,
+        email,
+        password, // In real app, hash this!
+        userId,
+        token: generateMockToken(userId),
+        name: username,
+        createdAt: new Date().toISOString()
+      };
+
+      // Save to mock storage
+      mockUsers[email] = newUser;
+      saveMockUsers(mockUsers);
+
+      // Store token for immediate login
+      localStorage.setItem("token", newUser.token);
+      localStorage.setItem("userId", userId);
+      localStorage.setItem("userName", username);
+
+      alert(`Account created successfully! Welcome, ${username}!`);
+      window.location.href = "index.html";
+    }
+
+    function showError(message) {
+      const errorMsg = document.getElementById("errorMsg");
+      errorMsg.textContent = message;
+      errorMsg.style.display = 'block';
+    }
+
+    function resetForm() {
+      const registerBtn = document.getElementById("registerBtn");
+      const form = registerBtn.closest('form');
+      registerBtn.disabled = false;
+      registerBtn.textContent = "Register";
+      form.classList.remove('loading');
+    }
+
+    // Optional: Add enter key support and form validation
+    document.addEventListener('DOMContentLoaded', function() {
+      const form = document.querySelector('form');
+      
+      // Real-time validation
+      const inputs = form.querySelectorAll('input[required]');
+      inputs.forEach(input => {
+        input.addEventListener('blur', validateField);
+      });
+
+      function validateField(e) {
+        const field = e.target;
+        if (field.validity.valid) {
+          field.style.border = '1px solid #1db954';
+        } else {
+          field.style.border = '1px solid #ff6b6b';
+        }
+      }
+    });
+  </script>
+</body>
+</html>
